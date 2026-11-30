@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import API_BASE_URL from '../config';
 
 interface Material {
     name: string;
@@ -23,6 +24,7 @@ interface ClosetItem {
 
 export default function ClosetPage() {
     const [items, setItems] = useState<ClosetItem[]>([]);
+    const [dbError, setDbError] = useState<boolean>(false);
     const [selectedSource, setSelectedSource] = useState<string>('All');
     const [searchQuery, setSearchQuery] = useState<string>('');
     const [sortBy, setSortBy] = useState<string>('mostWorn');
@@ -48,11 +50,16 @@ export default function ClosetPage() {
 
     const fetchItems = async () => {
         try {
-            const res = await fetch('http://localhost:5000/api/items');
+            const res = await fetch(`${API_BASE_URL}/api/items`);
+            if (!res.ok) throw new Error('Failed to fetch');
             const data = await res.json();
-            if (Array.isArray(data)) setItems(data);
+            if (Array.isArray(data)) {
+                setItems(data);
+                setDbError(false);
+            }
         } catch (err) {
             console.error('Error fetching items:', err);
+            setDbError(true);
         }
     };
 
@@ -97,7 +104,7 @@ export default function ClosetPage() {
     const handleAddItem = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
-            const res = await fetch('http://localhost:5000/api/items', {
+            const res = await fetch(`${API_BASE_URL}/api/items`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -128,7 +135,7 @@ export default function ClosetPage() {
         if (!id) return;
 
         try {
-            const res = await fetch(`http://localhost:5000/api/items/${id}`, {
+            const res = await fetch(`${API_BASE_URL}/api/items/${id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -159,7 +166,7 @@ export default function ClosetPage() {
         if (!id) return;
 
         try {
-            const res = await fetch(`http://localhost:5000/api/items/${id}`, {
+            const res = await fetch(`${API_BASE_URL}/api/items/${id}`, {
                 method: 'DELETE',
             });
 
@@ -227,10 +234,15 @@ export default function ClosetPage() {
             {/* Centered Page Title */}
             <div style={{ textAlign: 'center', marginBottom: '30px' }}>
                 <h1 style={titleStyle}>Closet</h1>
+                {dbError && (
+                    <div style={{ color: '#a84e2a', fontSize: '13px', marginTop: '8px', fontWeight: 'bold' }}>
+                        Unable to connect to the database
+                    </div>
+                )}
                 <hr style={{ border: 'none', borderTop: '1px solid #e0dec8', marginTop: '20px', width: '100%' }} />
             </div>
 
-            {/* "+ Add Item" Button placed underneath the line, right above filters */}
+            {/* "+ Add Item" Button */}
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '20px' }}>
                 <button onClick={handleOpenAddModal} style={addItemBtnStyle}>
                     + Add Item
@@ -314,7 +326,7 @@ export default function ClosetPage() {
                                                 <button 
                                                     onClick={async () => {
                                                         try {
-                                                            const res = await fetch(`http://localhost:5000/api/items/${item._id}/wear`, { method: 'PATCH' });
+                                                            const res = await fetch(`${API_BASE_URL}/api/items/${item._id}/wear`, { method: 'PATCH' });
                                                             if (res.ok) fetchItems(); 
                                                         } catch (err) {
                                                             console.error('Error toggling wear:', err);
@@ -629,19 +641,18 @@ const getSourceBadgeStyle = (source: string): React.CSSProperties => {
     let bg = '#e2dfd2';
     let text = '#4d6353';
 
-    // Matching Analytics colors (Thrifted: #2d4a36, Hand-Me-Down: #614d23, Gift: #826023, New/Shop: #a3b899)
     if (clean.includes('thrift')) {
-        bg = '#d6e2d8'; // Soft pastel green
-        text = '#2d4a36'; // Dark green
+        bg = '#d6e2d8';
+        text = '#2d4a36';
     } else if (clean.includes('hand')) {
-        bg = '#e9e3d4'; // Soft pastel brown/bronze
-        text = '#614d23'; // Dark brown
+        bg = '#e9e3d4';
+        text = '#614d23';
     } else if (clean.includes('gift')) {
-        bg = '#f0e6d2'; // Soft pastel gold/amber
-        text = '#826023'; // Dark gold
+        bg = '#f0e6d2';
+        text = '#826023';
     } else if (clean.includes('shop') || clean.includes('new')) {
-        bg = '#e8ede6'; // Soft pastel sage/olive
-        text = '#a3b899'; // Olive tone
+        bg = '#e8ede6';
+        text = '#a3b899';
     }
 
     return {

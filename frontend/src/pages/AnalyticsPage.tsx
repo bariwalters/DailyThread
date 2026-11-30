@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import API_BASE_URL from '../config';
 
 interface Material {
     name: string;
@@ -19,6 +20,7 @@ interface ClosetItem {
 export default function AnalyticsPage() {
     const [items, setItems] = useState<ClosetItem[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
+    const [dbError, setDbError] = useState<boolean>(false);
 
     useEffect(() => {
         fetchItems();
@@ -26,13 +28,16 @@ export default function AnalyticsPage() {
 
     const fetchItems = async () => {
         try {
-            const res = await fetch('http://localhost:5000/api/items');
+            const res = await fetch(`${API_BASE_URL}/api/items`);
+            if (!res.ok) throw new Error('Failed to fetch');
             const data = await res.json();
             if (Array.isArray(data)) {
                 setItems(data);
+                setDbError(false);
             }
         } catch (err) {
             console.error('Error fetching items for analytics:', err);
+            setDbError(true);
         } finally {
             setLoading(false);
         }
@@ -57,7 +62,6 @@ export default function AnalyticsPage() {
         percentage: totalItems > 0 ? Math.round(materialTotals[name] / totalItems) : 0
     })).sort((a, b) => b.percentage - a.percentage);
 
-    // Build dynamic conic-gradient for Material Composition chart
     let materialCurrentDeg = 0;
     const materialGradientStops = materialAverages.map((mat, i) => {
         const start = materialCurrentDeg;
@@ -85,7 +89,7 @@ export default function AnalyticsPage() {
         } else if (source.includes('gift')) {
             giftCount++;
         } else {
-            newBrandCount++; // Shop
+            newBrandCount++;
         }
     });
 
@@ -96,7 +100,6 @@ export default function AnalyticsPage() {
         { label: 'Shop', count: newBrandCount, color: '#a3b899' },
     ];
 
-    // Build dynamic conic-gradient for Acquisition Sources chart
     let sourceCurrentDeg = 0;
     const sourceGradientStops = sourcesData.map(src => {
         const start = sourceCurrentDeg;
@@ -109,7 +112,7 @@ export default function AnalyticsPage() {
         ? `conic-gradient(${sourceGradientStops.join(', ')})` 
         : '#dcd8c8';
 
-    // --- 3. SOURCE SUSTAINABILITY CALCULATION (Only Thrifted & Hand-Me-Downs) ---
+    // --- 3. SOURCE SUSTAINABILITY CALCULATION ---
     const sustainableTotal = thriftedCount + handMeDownCount;
     const sustainabilityPercentage = totalItems > 0 ? Math.round((sustainableTotal / totalItems) * 100) : 0;
 
@@ -129,6 +132,11 @@ export default function AnalyticsPage() {
                 <h1 style={{ fontFamily: 'Georgia, serif', fontSize: '42px', fontWeight: 'normal', margin: 0, color: '#1f2e23' }}>
                     Analytics
                 </h1>
+                {dbError && (
+                    <div style={{ color: '#a84e2a', fontSize: '13px', marginTop: '8px', fontWeight: 'bold' }}>
+                        Unable to connect to the database
+                    </div>
+                )}
                 <hr style={{ border: 'none', borderTop: '1px solid #e0dec8', marginTop: '20px', width: '100%' }} />
             </div>
 
@@ -144,7 +152,6 @@ export default function AnalyticsPage() {
                         </div>
                     </div>
 
-                    {/* Dynamic Material Donut Chart */}
                     <div style={{ display: 'flex', justifyContent: 'center', margin: '30px 0' }}>
                         <div style={{ ...donutContainerStyle, background: materialConicStyle }}>
                             <div style={donutInnerCircleStyle}>
@@ -154,7 +161,6 @@ export default function AnalyticsPage() {
                         </div>
                     </div>
 
-                    {/* Legend */}
                     <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px', marginBottom: '30px' }}>
                         {materialAverages.map((mat, i) => (
                             <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}>
@@ -166,7 +172,6 @@ export default function AnalyticsPage() {
 
                     <hr style={{ border: 'none', borderTop: '1px solid #e0dec8', marginBottom: '20px' }} />
 
-                    {/* Breakdown List */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                         {materialAverages.map((mat, i) => (
                             <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px' }}>
@@ -194,7 +199,6 @@ export default function AnalyticsPage() {
                         </div>
                     </div>
 
-                    {/* Dynamic Acquisition Sources Donut Chart */}
                     <div style={{ display: 'flex', justifyContent: 'center', margin: '30px 0' }}>
                         <div style={{ ...donutContainerStyle, background: sourceConicStyle }}>
                             <div style={donutInnerCircleStyle}>
@@ -204,7 +208,6 @@ export default function AnalyticsPage() {
                         </div>
                     </div>
 
-                    {/* Legend */}
                     <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '14px', marginBottom: '30px' }}>
                         {sourcesData.map((src, i) => (
                             <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}>
@@ -220,7 +223,6 @@ export default function AnalyticsPage() {
 
                     <hr style={{ border: 'none', borderTop: '1px solid #e0dec8', marginBottom: '20px' }} />
 
-                    {/* Breakdown List */}
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                         {sourcesData.map((src, i) => {
                             const pct = totalItems > 0 ? Math.round((src.count / totalItems) * 100) : 0;
@@ -244,13 +246,11 @@ export default function AnalyticsPage() {
     );
 }
 
-// Helper function to assign consistent colors to materials dynamically
 function getMaterialColor(index: number): string {
     const colors = ['#2d4a36', '#5b7562', '#8fa392', '#a3b899', '#614d23', '#826023', '#dcd8c8'];
     return colors[index % colors.length];
 }
 
-// Styles
 const cardStyle: React.CSSProperties = {
     background: '#ffffff',
     border: '1px solid #dcd8c8',

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import API_BASE_URL from '../config';
 
 export default function NewItemForm({ onFinish }: { onFinish: () => void }) {
   const [name, setName] = useState('');
@@ -43,14 +44,14 @@ export default function NewItemForm({ onFinish }: { onFinish: () => void }) {
       materials
     };
 
-    const res = await fetch('http://localhost:5000/api/items', {
+    const res = await fetch(`${API_BASE_URL}/api/items`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
 
     if (res.ok) {
-      onFinish(); // Refresh closet items list
+      onFinish();
     }
   };
 
@@ -76,8 +77,8 @@ export default function NewItemForm({ onFinish }: { onFinish: () => void }) {
             <option value="Tops">Tops</option>
             <option value="Bottoms">Bottoms</option>
             <option value="Outerwear">Outerwear</option>
-            <option value="Shoes">Shoes</option>
             <option value="Cold Weather">Cold Weather</option>
+            <option value="Warm Weather">Warm Weather</option>
           </select>
         </div>
         <div>

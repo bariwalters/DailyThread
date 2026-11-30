@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
 const { MongoClient, ObjectId } = require('mongodb');
 require('dotenv').config();
 
@@ -20,7 +21,7 @@ async function connectDB() {
 }
 connectDB();
 
-// 1. GET ALL ITEMS - Supports sorting by costPerWear or createdAt
+// 1. GET ALL ITEMS
 app.get('/api/items', async (req, res) => {
   try {
     const { sortBy } = req.query;
@@ -28,7 +29,7 @@ app.get('/api/items', async (req, res) => {
     
     let sortOptions = { createdAt: -1 };
     if (sortBy === 'costPerWear') {
-      sortOptions = { costPerWear: 1 }; // Lowest cost per wear first
+      sortOptions = { costPerWear: 1 };
     }
 
     const items = await db.collection('items').find({}).sort(sortOptions).toArray();
@@ -47,7 +48,6 @@ app.post('/api/items', async (req, res) => {
     const numCost = parseFloat(cost) || 0;
     const numWears = parseInt(wearCount, 10) || 0;
 
-    // Cost per wear math: if 0 wears, CPW is the full cost. Otherwise, cost / wears.
     const initialCPW = numWears > 0 
       ? parseFloat((numCost / numWears).toFixed(2)) 
       : numCost;
@@ -131,7 +131,7 @@ app.delete('/api/items/:id', async (req, res) => {
   }
 });
 
-// 5. LOG / TOGGLE WEAR - Dynamically checks calendar date rollover
+// 5. LOG / TOGGLE WEAR
 app.patch('/api/items/:id/wear', async (req, res) => {
   try {
     const db = client.db('closet');
@@ -186,6 +186,14 @@ app.patch('/api/items/:id/wear', async (req, res) => {
   } catch (error) {
     res.status(500).json({ error: 'Failed to update wear status' });
   }
+});
+
+// 6. SERVE BUILT REACT FRONTEND (Fixes Cannot GET /)
+const frontendBuildPath = path.join(__dirname, '../frontend/dist');
+app.use(express.static(frontendBuildPath));
+
+app.get('/{*splat}', (req, res) => {
+  res.sendFile(path.join(frontendBuildPath, 'index.html'));
 });
 
 const PORT = process.env.PORT || 5000;
